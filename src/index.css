@@ -1,0 +1,166 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg: #f0fdf9;
+    --color-card: #ffffff;
+    --color-border: #e5e7eb;
+    --color-text-primary: #111827;
+    --color-text-secondary: #6b7280;
+    --color-accent: #10b981;
+    --color-accent-light: #ecfdf5;
+  }
+
+  .dark {
+    --color-bg: #0f1a14;
+    --color-card: #1a2820;
+    --color-border: #2d3d35;
+    --color-text-primary: #f9fafb;
+    --color-text-secondary: #9ca3af;
+    --color-accent: #34d399;
+    --color-accent-light: #064e3b;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #10b98155;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #10b981aa;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white dark:bg-[#1a2820] rounded-2xl border border-gray-100 dark:border-[#2d3d35] shadow-card;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .card:hover {
+    @apply shadow-card-hover;
+  }
+
+  .kpi-card {
+    @apply card p-5 flex flex-col gap-3 animate-slide-up;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-95;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-[#1a2820] border border-gray-200 dark:border-[#2d3d35] text-gray-700 dark:text-gray-300 text-sm font-medium rounded-xl hover:bg-gray-50 dark:hover:bg-[#243d2e] transition-all duration-200;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-3 py-1.5 text-gray-500 dark:text-gray-400 text-sm font-medium rounded-lg hover:bg-gray-100 dark:hover:bg-[#243d2e] transition-all duration-200;
+  }
+
+  .filter-badge {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium rounded-full border border-emerald-200 dark:border-emerald-800;
+  }
+
+  .agency-pill {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold;
+  }
+
+  .section-title {
+    @apply text-base font-semibold text-gray-900 dark:text-white;
+  }
+
+  .metric-label {
+    @apply text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide;
+  }
+
+  .metric-value {
+    @apply text-3xl font-bold text-gray-900 dark:text-white leading-none;
+  }
+
+  .metric-sub {
+    @apply text-sm text-gray-500 dark:text-gray-400;
+  }
+
+  .chart-container {
+    @apply card p-5 animate-slide-up;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-delay-100 { animation-delay: 100ms; }
+  .animate-delay-200 { animation-delay: 200ms; }
+  .animate-delay-300 { animation-delay: 300ms; }
+  .animate-delay-400 { animation-delay: 400ms; }
+}
+
+/* Loading skeleton */
+.skeleton {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+}
+
+.dark .skeleton {
+  background: linear-gradient(90deg, #1f2d25 25%, #243d2e 50%, #1f2d25 75%);
+  background-size: 200% 100%;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Recharts customization */
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: white !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+  padding: 10px 14px !important;
+}
+
+.recharts-cartesian-axis-tick-value {
+  font-size: 11px;
+  fill: #9ca3af;
+}
+
+/* Upload zone animation */
+@keyframes upload-pulse {
+  0%, 100% { border-color: #10b981; opacity: 1; }
+  50% { border-color: #34d399; opacity: 0.7; }
+}
+
+.upload-active {
+  animation: upload-pulse 1.5s ease-in-out infinite;
+}
