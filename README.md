@@ -24,7 +24,7 @@
   - **Reason pivot** (Sheet14-style) — pre-aggregated reason totals
   - **Agency pivot** (Summery-style) — pre-aggregated agency totals
 - Handles **mixed time formats** in the same column: Excel time serials (`0.677`), strings like `" 3:15:00 PM"`, and range strings like `"06:45AM-07:45AM"`
-- Graceful **fallbacks**: if Cumm Losses is missing, synthesises events from daily sheets; if pivot sheets are missing, computes aggregates live
+- Graceful **fallbacks**: if Cumm Losses is missing, synthesises events from daily sheets; if pivot sheets are miss`ing, computes aggregates live
 - Friendly **warnings** shown for unrecognised sheets — never blocks the dashboard
 
 ### 📊 Dashboard — 4 Rows of Analytics
