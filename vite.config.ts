@@ -5,7 +5,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    open: true,
+    // open: true removed — causes hangs in IDE terminals
+  },
+  optimizeDeps: {
+    include: ['react', 'react-dom', 'recharts', 'xlsx', 'zustand', 'lucide-react'],
   },
   build: {
     rollupOptions: {
