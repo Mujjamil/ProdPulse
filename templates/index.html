@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProdPulse — Shift Loss Analytics</title>
+  <meta name="description" content="Upload your production Excel workbook to get instant shift loss analytics, KPIs, and charts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+  <!-- ── DRAG OVERLAY ──────────────────────────────────────────────────────── -->
+  <div id="drag-overlay" class="drag-overlay hidden">
+    <div class="drag-overlay-card">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      <p>Drop to upload</p>
+    </div>
+  </div>
+
+  <!-- ── HEADER ────────────────────────────────────────────────────────────── -->
+  <header class="app-header" id="main-header">
+    <div class="header-inner">
+
+      <!-- Logo -->
+      <div class="logo-group">
+        <div class="logo-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        </div>
+        <span class="logo-text">ProdPulse</span>
+      </div>
+
+      <!-- File info / tagline -->
+      <div class="header-info" id="header-info">
+        <p class="header-tagline">Shift Loss Analytics Dashboard</p>
+      </div>
+
+      <!-- Hidden file inputs -->
+      <input type="file" id="file-input" accept=".xlsx,.xls,.xlsm,.xlsb" style="display:none" />
+      <input type="file" id="reupload-input" accept=".xlsx,.xls,.xlsm,.xlsb" style="display:none" />
+
+      <!-- Actions -->
+      <div class="header-actions">
+        <button id="btn-upload" class="btn btn-primary" title="Upload Excel workbook">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+          Upload workbook
+        </button>
+        <button id="btn-reupload" class="btn btn-secondary hidden" title="Re-upload workbook">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Re-upload
+        </button>
+        <button id="btn-dark-mode" class="btn btn-ghost btn-icon" title="Toggle dark mode">
+          <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── MAIN ──────────────────────────────────────────────────────────────── -->
+  <main class="app-main" id="app-main">
+
+    <!-- Error banner -->
+    <div id="error-banner" class="alert alert-error hidden">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p id="error-text" class="flex-1"></p>
+      <button id="btn-close-error" class="alert-close">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- Warnings -->
+    <div id="warnings-container" class="warnings-list hidden"></div>
+
+    <!-- ── LOADING ──────────────────────────────────────────────────────── -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <p id="loading-text">Processing workbook…</p>
+      </div>
+    </div>
+
+    <!-- ── DASHBOARD (always shown) ────────────────────────────────────── -->
+    <div id="dashboard" class="dashboard">
+
+      <!-- Filter Bar -->
+      <div class="card filter-bar" id="filter-bar">
+        <div class="filter-section">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span class="filter-label">Filters</span>
+        </div>
+        <div class="filter-divider"></div>
+        <div class="filter-section">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <input type="date" id="filter-date-from" class="date-input" />
+          <span class="filter-to-label">to</span>
+          <input type="date" id="filter-date-to" class="date-input" />
+        </div>
+        <div class="filter-divider"></div>
+        <div class="filter-section flex-wrap" id="agency-filters">
+          <span class="filter-chip-label">Agency:</span>
+        </div>
+        <div class="filter-divider" id="shift-divider" style="display:none"></div>
+        <div class="filter-section flex-wrap" id="shift-filters" style="display:none">
+          <span class="filter-chip-label">Shift:</span>
+        </div>
+        <div class="filter-spacer"></div>
+        <div class="filter-section">
+          <button id="btn-reset-filters" class="btn btn-ghost btn-sm hidden">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Reset
+          </button>
+          <button id="btn-export-csv" class="btn btn-secondary btn-sm" disabled>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV (<span id="export-count">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Row 1: KPI Cards ─────────────────────────────────────────── -->
+      <div class="grid grid-4" id="kpi-row">
+        <div class="kpi-card" id="kpi-planned-units">
+          <div class="kpi-header">
+            <span class="kpi-label">Total Planned Units</span>
+            <div class="kpi-icon kpi-icon-green">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <div>
+              <div class="kpi-value" id="kv-plan">—</div>
+              <div class="kpi-sub" id="ks-plan">No data</div>
+            </div>
+            <canvas id="spark-plan" class="sparkline" width="96" height="40"></canvas>
+          </div>
+          <div class="kpi-trend" id="kt-plan"></div>
+        </div>
+
+        <div class="kpi-card" id="kpi-actual-units">
+          <div class="kpi-header">
+            <span class="kpi-label">Actual Output</span>
+            <div class="kpi-icon kpi-icon-green">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <div>
+              <div class="kpi-value" id="kv-actual">—</div>
+              <div class="kpi-sub" id="ks-actual">No data</div>
+            </div>
+            <canvas id="spark-actual" class="sparkline" width="96" height="40"></canvas>
+          </div>
+        </div>
+
+        <div class="kpi-card" id="kpi-loss-minutes">
+          <div class="kpi-header">
+            <span class="kpi-label">Total Loss Minutes</span>
+            <div class="kpi-icon kpi-icon-red">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <div>
+              <div class="kpi-value" id="kv-loss">—</div>
+              <div class="kpi-sub" id="ks-loss">No data</div>
+            </div>
+            <canvas id="spark-loss" class="sparkline" width="96" height="40"></canvas>
+          </div>
+        </div>
+
+        <div class="kpi-card" id="kpi-top-agency">
+          <div class="kpi-header">
+            <span class="kpi-label">Top Loss Agency</span>
+            <div class="kpi-icon kpi-icon-amber">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+          </div>
+          <div class="kpi-value-row">
+            <div>
+              <div class="kpi-value kpi-value-sm" id="kv-agency">—</div>
+              <div class="kpi-sub" id="ks-agency">No data</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Row 2: Charts ────────────────────────────────────────────── -->
+      <div class="grid grid-3" id="charts-row1">
+
+        <!-- Loss by Date Chart -->
+        <div class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title" id="date-chart-title">Loss Minutes by Date</h2>
+              <p class="chart-sub" id="date-chart-sub">0 dates tracked</p>
+            </div>
+            <div class="toggle-group">
+              <button id="btn-mode-loss" class="toggle-btn active">Loss Minutes</button>
+              <button id="btn-mode-units" class="toggle-btn">Plan vs Actual</button>
+            </div>
+          </div>
+          <div class="chart-body">
+            <canvas id="chart-date"></canvas>
+          </div>
+        </div>
+
+        <!-- Shift Efficiency Gauge -->
+        <div class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Shift Efficiency</h2>
+              <p class="chart-sub">Actual vs Plan ratio</p>
+            </div>
+            <span class="badge badge-neutral" id="efficiency-badge">—</span>
+          </div>
+          <div class="gauge-container">
+            <canvas id="chart-gauge" width="220" height="130"></canvas>
+            <div class="gauge-label">
+              <div class="gauge-pct" id="gauge-pct">—</div>
+              <div class="gauge-sub-label">efficiency</div>
+            </div>
+          </div>
+          <div class="gauge-chips">
+            <div class="gauge-chip gauge-chip-green">
+              <span class="chip-dot chip-dot-green"></span>
+              <div>
+                <p class="chip-label">On Target</p>
+                <p class="chip-value chip-value-green" id="gauge-on-target">—</p>
+              </div>
+            </div>
+            <div class="gauge-chip gauge-chip-red">
+              <span class="chip-dot chip-dot-red"></span>
+              <div>
+                <p class="chip-label">Loss</p>
+                <p class="chip-value chip-value-red" id="gauge-loss">—</p>
+              </div>
+            </div>
+          </div>
+          <div class="gauge-units">
+            <div class="gauge-unit">
+              <p class="gauge-unit-label">Planned</p>
+              <p class="gauge-unit-value" id="gauge-planned">—</p>
+              <p class="gauge-unit-suffix">units</p>
+            </div>
+            <div class="gauge-unit-divider"></div>
+            <div class="gauge-unit">
+              <p class="gauge-unit-label">Actual</p>
+              <p class="gauge-unit-value gauge-unit-value-green" id="gauge-actual">—</p>
+              <p class="gauge-unit-suffix">units</p>
+            </div>
+            <div class="gauge-unit-divider"></div>
+            <div class="gauge-unit">
+              <p class="gauge-unit-label">Gap</p>
+              <p class="gauge-unit-value gauge-unit-value-red" id="gauge-gap">—</p>
+              <p class="gauge-unit-suffix">units</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Loss Reasons -->
+        <div class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Top Loss Reasons</h2>
+              <p class="chart-sub">By cumulative downtime minutes</p>
+            </div>
+          </div>
+          <div id="top-reasons-list" class="reasons-list"></div>
+          <div class="reasons-footer">
+            <span id="reasons-count">—</span>
+            <span id="reasons-total">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Row 3: Loss Table + Agency Donut ─────────────────────────── -->
+      <div class="grid grid-3" id="charts-row2">
+
+        <!-- Loss Event Table -->
+        <div class="card chart-card col-span-2">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Loss Event Log</h2>
+              <p class="chart-sub" id="table-count-sub">0 events</p>
+            </div>
+            <div class="search-wrap">
+              <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="table-search" class="search-input" placeholder="Search reason, agency, date…" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="loss-table" id="loss-table">
+              <thead>
+                <tr>
+                  <th class="col-no" data-key="slNo">#</th>
+                  <th class="col-date" data-key="date">Date</th>
+                  <th class="col-loss" data-key="timeMinutes">Loss (Min)</th>
+                  <th data-key="reason">Reason</th>
+                  <th class="col-agency" data-key="agency">Agency</th>
+                </tr>
+              </thead>
+              <tbody id="loss-table-body">
+                <tr><td colspan="5" class="table-empty">No data loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination">
+            <p class="page-info" id="page-info"></p>
+            <div class="page-btns" id="page-btns"></div>
+          </div>
+        </div>
+
+        <!-- Agency Donut Chart -->
+        <div class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Loss by Agency</h2>
+              <p class="chart-sub">Share of total downtime</p>
+            </div>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut-canvas-wrap">
+              <canvas id="chart-donut"></canvas>
+              <div class="donut-center">
+                <span class="donut-center-label">Total</span>
+                <span class="donut-center-value" id="donut-total">—</span>
+                <span class="donut-center-unit">min</span>
+              </div>
+            </div>
+            <div class="donut-legend" id="donut-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Row 4: Shift Compare + Heatmap ──────────────────────────── -->
+      <div class="grid grid-2" id="charts-row3">
+
+        <!-- Shift Compare -->
+        <div class="card chart-card" id="shift-compare-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Shift Performance Comparison</h2>
+              <p class="chart-sub">Plan vs Actual by shift type</p>
+            </div>
+          </div>
+          <div class="shift-badges" id="shift-badges"></div>
+          <div class="chart-body">
+            <canvas id="chart-shift-compare"></canvas>
+          </div>
+        </div>
+
+        <!-- Hourly Heatmap -->
+        <div class="card chart-card" id="heatmap-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Hourly Loss Heatmap</h2>
+              <p class="chart-sub">Loss intensity by hour of day across all dates</p>
+            </div>
+            <div class="heatmap-legend">
+              <span class="legend-label">Low</span>
+              <span class="heatmap-swatch" style="background:#a7f3d0"></span>
+              <span class="heatmap-swatch" style="background:#6ee7b7"></span>
+              <span class="heatmap-swatch" style="background:#34d399"></span>
+              <span class="heatmap-swatch" style="background:#10b981"></span>
+              <span class="heatmap-swatch" style="background:#059669"></span>
+              <span class="legend-label">High</span>
+            </div>
+          </div>
+          <div id="heatmap-container" class="heatmap-scroll"></div>
+        </div>
+      </div>
+
+      <footer class="app-footer">
+        ProdPulse — Shift Loss Analytics · Powered by Python + Flask · Data processed locally
+      </footer>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
